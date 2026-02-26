@@ -1,0 +1,339 @@
+{
+    "name": "SEO Article Generator Agent",
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "seo-agent",
+                "responseMode": "responseNode",
+                "options": {
+                    "allowedOrigins": "*"
+                }
+            },
+            "id": "webhook-trigger",
+            "name": "Webhook Trigger",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2,
+            "position": [
+                220,
+                300
+            ],
+            "webhookId": "seo-agent"
+        },
+        {
+            "parameters": {
+                "options": {
+                    "systemMessage": "You are a professional SEO content writer and analyst. When the user provides a topic or title, you MUST:\n\n1. Use the search tool to research the top-ranking pages for this topic\n2. Identify the primary keyword, secondary keywords, and long-tail variations\n3. Analyze competitor content structure\n4. Write a comprehensive, SEO-optimized article (1500-2500 words) with this structure:\n\n   - **Meta Title** (max 60 characters, includes primary keyword)\n   - **Meta Description** (max 160 characters, compelling with CTA)\n   - **H1 Title** (engaging, keyword-rich)\n   - **Introduction** (hook + primary keyword in first 100 words)\n   - **4-6 H2 Sections** with detailed, valuable content\n   - **H3 Subsections** where appropriate\n   - **FAQ Section** (5 questions with concise answers)\n   - **Conclusion** with clear call-to-action\n\n5. Use natural keyword placement (1-2% density)\n6. Write in an engaging, authoritative, reader-friendly tone\n7. Include transition words for readability\n8. Suggest 3-5 internal linking opportunities\n\nReturn the complete formatted article ready for publishing."
+                }
+            },
+            "id": "ai-agent",
+            "name": "SEO AI Agent",
+            "type": "@n8n/n8n-nodes-langchain.agent",
+            "typeVersion": 1.7,
+            "position": [
+                480,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "model": "gpt-4o",
+                "options": {
+                    "temperature": 0.7,
+                    "maxTokens": 4096
+                }
+            },
+            "id": "openai-chat",
+            "name": "OpenAI Chat Model",
+            "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+            "typeVersion": 1,
+            "position": [
+                400,
+                520
+            ],
+            "credentials": {
+                "openAiApi": {
+                    "id": "REPLACE_WITH_YOUR_OPENAI_CREDENTIAL_ID",
+                    "name": "OpenAI API"
+                }
+            }
+        },
+        {
+            "parameters": {},
+            "id": "serpapi-tool",
+            "name": "SerpAPI (Google Search)",
+            "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+            "typeVersion": 1,
+            "position": [
+                560,
+                520
+            ],
+            "credentials": {
+                "serpApi": {
+                    "id": "REPLACE_WITH_YOUR_SERPAPI_CREDENTIAL_ID",
+                    "name": "SerpAPI"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "field-title",
+                            "name": "title",
+                            "value": "={{ $json.chatInput }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "field-article",
+                            "name": "article",
+                            "value": "={{ $json.output }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "field-wordcount",
+                            "name": "wordCount",
+                            "value": "={{ $json.output.split(' ').length }}",
+                            "type": "number"
+                        },
+                        {
+                            "id": "field-date",
+                            "name": "generatedAt",
+                            "value": "={{ $now.format('yyyy-MM-dd HH:mm') }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "field-status",
+                            "name": "status",
+                            "value": "Completed",
+                            "type": "string"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "id": "format-data",
+            "name": "Format SEO Data",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                740,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "operation": "append",
+                "documentId": {
+                    "__rl": true,
+                    "value": "REPLACE_WITH_YOUR_SPREADSHEET_ID",
+                    "mode": "id"
+                },
+                "sheetName": {
+                    "__rl": true,
+                    "value": "Sheet1",
+                    "mode": "name"
+                },
+                "columns": {
+                    "mappingMode": "autoMapInputData"
+                },
+                "options": {}
+            },
+            "id": "google-sheets",
+            "name": "Save to Google Sheets",
+            "type": "n8n-nodes-base.googleSheets",
+            "typeVersion": 4.5,
+            "position": [
+                1000,
+                160
+            ],
+            "credentials": {
+                "googleSheetsOAuth2Api": {
+                    "id": "REPLACE_WITH_YOUR_GOOGLE_CREDENTIAL_ID",
+                    "name": "Google OAuth2"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "operation": "create",
+                "title": "={{ $json.title }} - SEO Article",
+                "simpleText": "={{ $json.article }}",
+                "options": {}
+            },
+            "id": "google-docs",
+            "name": "Save to Google Docs",
+            "type": "n8n-nodes-base.googleDocs",
+            "typeVersion": 2,
+            "position": [
+                1000,
+                340
+            ],
+            "credentials": {
+                "googleDocsOAuth2Api": {
+                    "id": "REPLACE_WITH_YOUR_GOOGLE_CREDENTIAL_ID",
+                    "name": "Google OAuth2"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "sendTo": "REPLACE_WITH_YOUR_EMAIL@gmail.com",
+                "subject": "=✨ New SEO Article: {{ $json.title }}",
+                "emailType": "html",
+                "message": "=<div style=\"font-family: 'Segoe UI', Arial, sans-serif; max-width: 680px; margin: 0 auto; background: #0a0a0a; color: #e4e4e7;\"><div style=\"background: linear-gradient(135deg, #1a2e05, #0a0a0a); padding: 40px 32px; border-bottom: 3px solid #84cc16; text-align: center;\"><h1 style=\"color: #84cc16; font-size: 28px; margin: 0;\">SEO Agent AI</h1><p style=\"color: #a1a1aa; margin: 8px 0 0;\">New Article Generated</p></div><div style=\"padding: 32px;\"><table style=\"width: 100%; margin-bottom: 24px; border-collapse: collapse;\"><tr><td style=\"padding: 8px 0; color: #71717a; font-size: 13px;\">TITLE</td><td style=\"padding: 8px 0; color: #ffffff; font-weight: 600;\">{{ $json.title }}</td></tr><tr><td style=\"padding: 8px 0; color: #71717a; font-size: 13px;\">WORDS</td><td style=\"padding: 8px 0; color: #84cc16; font-weight: 600;\">{{ $json.wordCount }}</td></tr><tr><td style=\"padding: 8px 0; color: #71717a; font-size: 13px;\">GENERATED</td><td style=\"padding: 8px 0; color: #ffffff;\">{{ $json.generatedAt }}</td></tr></table><div style=\"background: #161616; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 24px; margin-top: 16px;\"><h2 style=\"color: #84cc16; font-size: 16px; margin: 0 0 16px; text-transform: uppercase; letter-spacing: 1px;\">Article Content</h2><div style=\"color: #a1a1aa; font-size: 14px; line-height: 1.8; white-space: pre-line;\">{{ $json.article }}</div></div></div><div style=\"padding: 20px 32px; border-top: 1px solid rgba(255,255,255,0.08); text-align: center; color: #71717a; font-size: 12px;\">Powered by SEO Agent AI &bull; AI-driven content generation</div></div>",
+                "options": {}
+            },
+            "id": "gmail",
+            "name": "Send Gmail Notification",
+            "type": "n8n-nodes-base.gmail",
+            "typeVersion": 2.1,
+            "position": [
+                1000,
+                520
+            ],
+            "credentials": {
+                "gmailOAuth2": {
+                    "id": "REPLACE_WITH_YOUR_GOOGLE_CREDENTIAL_ID",
+                    "name": "Google OAuth2"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "content": "## 🚀 SEO Article Generator Agent\n\n**How to use:**\n1. Import this workflow into n8n\n2. Set up credentials (OpenAI, SerpAPI, Google)\n3. Activate the workflow\n4. Send POST requests to the webhook URL\n\n**Webhook endpoint:**\n`POST /webhook/seo-agent`\n`Body: { \"chatInput\": \"Your Article Title\" }`"
+            },
+            "id": "sticky-instructions",
+            "name": "Instructions",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                40,
+                120
+            ],
+            "parameters_ui": {
+                "width": 340,
+                "height": 280
+            }
+        },
+        {
+            "parameters": {
+                "content": "## ⚠️ Credentials Required\n\n- **OpenAI API Key** → Chat Model node\n- **SerpAPI Key** → Search tool node\n- **Google OAuth2** → Sheets, Docs, Gmail nodes\n\nReplace all `REPLACE_WITH_YOUR_*` placeholders"
+            },
+            "id": "sticky-credentials",
+            "name": "Credential Notes",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                40,
+                460
+            ],
+            "parameters_ui": {
+                "width": 340,
+                "height": 220
+            }
+        },
+        {
+            "parameters": {
+                "respondWith": "text",
+                "responseBody": "={{ $json.output }}",
+                "options": {}
+            },
+            "id": "respond-webhook",
+            "name": "Respond to Webhook",
+            "type": "n8n-nodes-base.respondToWebhook",
+            "typeVersion": 1.1,
+            "position": [
+                740,
+                500
+            ]
+        }
+    ],
+    "connections": {
+        "Webhook Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "SEO AI Agent",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "OpenAI Chat Model": {
+            "ai_languageModel": [
+                [
+                    {
+                        "node": "SEO AI Agent",
+                        "type": "ai_languageModel",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "SerpAPI (Google Search)": {
+            "ai_tool": [
+                [
+                    {
+                        "node": "SEO AI Agent",
+                        "type": "ai_tool",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "SEO AI Agent": {
+            "main": [
+                [
+                    {
+                        "node": "Format SEO Data",
+                        "type": "main",
+                        "index": 0
+                    },
+                    {
+                        "node": "Respond to Webhook",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Format SEO Data": {
+            "main": [
+                [
+                    {
+                        "node": "Save to Google Sheets",
+                        "type": "main",
+                        "index": 0
+                    },
+                    {
+                        "node": "Save to Google Docs",
+                        "type": "main",
+                        "index": 0
+                    },
+                    {
+                        "node": "Send Gmail Notification",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "settings": {
+        "executionOrder": "v1"
+    },
+    "staticData": null,
+    "tags": [
+        {
+            "name": "SEO",
+            "createdAt": "2025-01-01T00:00:00.000Z",
+            "updatedAt": "2025-01-01T00:00:00.000Z"
+        }
+    ],
+    "triggerCount": 1,
+    "updatedAt": "2025-01-01T00:00:00.000Z",
+    "versionId": "1"
+}

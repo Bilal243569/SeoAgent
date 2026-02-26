@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArticleGenerator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            poppins: ['Poppins', 'sans-serif']
+          },
+          backgroundImage: {
+            'gradient-startup': 'linear-gradient(to right, #00f0ff, #a700ff)',
+          }
+        }
+      }
+    }
+    const loadingMessages = [
+      "The AI is thinking...",
+      "The AI is scanning and comparing the web!",
+      "The AI is searching for the best keywords...",
+      "The AI is writing the article outline...",
+      "The AI is writing the article...",
+      "The AI is almost done!"
+    ];
+
+    let loadingInterval;
+
+    function startLoadingMessages() {
+      const loadingText = document.getElementById("loading-text");
+      let index = 0;
+
+      loadingText.innerText = loadingMessages[index];
+
+      loadingInterval = setInterval(() => {
+        index = (index + 1) % loadingMessages.length;
+        loadingText.innerText = loadingMessages[index];
+      }, 10000);
+    }
+
+    function stopLoadingMessages() {
+      clearInterval(loadingInterval);
+    }
+  </script>
+</head>
+
+<body
+  class="min-h-screen bg-cover bg-center text-white font-poppins flex flex-col items-center justify-center p-4 relative"
+  style="background-image: url('ChatGPT Image 16 avr. 2025, 15_30_36.png');">
+  <div class="absolute inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-0"></div>
+
+  <div class="relative z-10 max-w-2xl w-full bg-white bg-opacity-10 backdrop-blur-md rounded-2xl shadow-xl p-8">
+    <h1
+      class="text-3xl font-bold mb-2 text-center text-white bg-clip-text text-transparent bg-gradient-to-r from-lime-400 to-violet-500">
+      ArticleGenerator
+    </h1>
+    <div class="bg-white bg-opacity-10 backdrop-blur-sm rounded-xl p-4 mb-6 flex items-start gap-3 shadow">
+      <div class="text-lime-400 text-xl">📈</div>
+      <p class="text-white text-sm opacity-90">
+        A well-optimized blog post for SEO helps improve your website’s visibility on search engines,
+        attract qualified traffic, and strengthen your authority in your field. It’s an essential lever for an effective
+        digital strategy 🚀
+      </p>
+    </div>
+    <p class="text-center text-sm text-white opacity-80 mb-6">This may take 1 to 2 minutes, please be patient 🕒</p>
+
+    <label class="block text-white text-lg mb-2 text-center">Type the title of your SEO article:</label>
+
+    <div class="flex gap-2 mb-4">
+      <input id="question" type="text" placeholder="Ex: Best CRM for Small Businesses"
+        class="flex-grow px-4 py-2 rounded-lg text-black focus:outline-none focus:ring-2 focus:ring-purple-400" />
+      <button onclick="askQuestion()"
+        class="bg-white text-blue-950 font-bold px-6 py-2 rounded-lg hover:bg-purple-100 transition">Submit</button>
+    </div>
+
+    <div id="loading" class="hidden text-center my-4">
+      <div class="loader mx-auto w-10 h-10 border-4 border-white border-t-purple-400 rounded-full animate-spin"></div>
+      <p id="loading-text" class="mt-4 text-sm">The AI is thinking...</p>
+    </div>
+
+    <div class="relative mt-6">
+      <button onclick="copyResponse()"
+        class="absolute top-2 right-2 text-xs bg-blue-950 hover:bg-purple-600 text-white px-3 py-1 rounded shadow">
+        Copy
+      </button>
+
+      <div id="response" class="whitespace-pre-line p-4 rounded-lg bg-white bg-opacity-20 text-white min-h-[100px]">
+      </div>
+    </div>
+  </div>
+
+  <img src="footer_logo.png" alt="Goons logo" class="absolute bottom-4 right-4 w-28 opacity-80" />
+
+  <style>
+    .loader {
+      border-top-color: #051789;
+    }
+  </style>
+
+  <script>
+    async function askQuestion() {
+      const input = document.getElementById("question").value.trim();
+      const responseDiv = document.getElementById("response");
+      const loadingDiv = document.getElementById("loading");
+      loadingDiv.classList.remove("hidden");
+      startLoadingMessages();
+      responseDiv.innerText = "";
+      loadingDiv.classList.remove("hidden");
+
+      if (!input) {
+        loadingDiv.classList.add("hidden");
+        responseDiv.innerText = "Please enter a title before continuing.";
+        return;
+      }
+
+      try {
+        const res = await fetch("https://bk4488462.app.n8n.cloud/webhook-test/seo-agent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chatInput: input })
+        });
+
+        const text = await res.text();
+
+        // Try to extract the article from JSON if n8n returns structured data
+        let article = text;
+        try {
+          const json = JSON.parse(text);
+          // n8n may return the AI output in 'output', 'text', or 'article' field
+          article = json.output || json.text || json.article || json.message || text;
+        } catch (e) {
+          // Not JSON — plain text article, use as-is
+        }
+
+        if (!article || article.trim().length < 20) {
+          responseDiv.innerText = "❌ The provided title doesn't seem appropriate. Please rephrase your request.";
+        } else {
+          responseDiv.innerText = article;
+        }
+      } catch (err) {
+        responseDiv.innerText = "⚠️ Error generating article: " + err.message;
+      } finally {
+        loadingDiv.classList.add("hidden");
+        stopLoadingMessages();
+      }
+    }
+
+    function copyResponse() {
+      const text = document.getElementById("response").innerText;
+
+      if (!text) {
+        alert("Nothing to copy!");
+        return;
+      }
+
+      navigator.clipboard.writeText(text)
+        .then(() => {
+          alert("Text copied to clipboard!");
+        })
+        .catch(err => {
+          alert("Copy failed: " + err);
+        });
+    }
+  </script>
+</body>
+
+</html>
